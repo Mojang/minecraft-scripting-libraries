@@ -215,6 +215,46 @@ describe('Vector3 operations', () => {
         expect(result.z).toBeCloseTo(0);
     });
 
+    it('calculates slerp for equal, nearly parallel, non-unit, antiparallel, and zero vectors without NaN', () => {
+        const equal = Vector3Utils.slerp({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }, 0.5);
+        expect(equal.x).toBeCloseTo(0);
+        expect(equal.y).toBeCloseTo(1);
+        expect(equal.z).toBeCloseTo(0);
+
+        const u = Vector3Utils.normalize({ x: 6, y: 7, z: 8 });
+        const rounded = Vector3Utils.slerp(u, u, 0.5);
+        expect(rounded.x).toBeCloseTo(u.x, 5);
+        expect(rounded.y).toBeCloseTo(u.y, 5);
+        expect(rounded.z).toBeCloseTo(u.z, 5);
+
+        const nearlyParallel = Vector3Utils.slerp(
+            { x: 1, y: 0, z: 0 },
+            Vector3Utils.normalize({ x: 1, y: 1e-9, z: 0 }),
+            0.5
+        );
+        expect(nearlyParallel.x).toBeCloseTo(1, 5);
+        expect(nearlyParallel.y).toBeCloseTo(5e-10, 5);
+        expect(nearlyParallel.z).toBeCloseTo(0, 5);
+
+        const nonUnitParallel = Vector3Utils.slerp({ x: 0, y: 2, z: 0 }, { x: 0, y: 5, z: 0 }, 0.5);
+        expect(nonUnitParallel.x).toBeCloseTo(0);
+        expect(nonUnitParallel.y).toBeCloseTo(3.5);
+        expect(nonUnitParallel.z).toBeCloseTo(0);
+
+        const nonUnitOrtho = Vector3Utils.slerp({ x: 2, y: 0, z: 0 }, { x: 0, y: 4, z: 0 }, 0.5);
+        expect(Vector3Utils.magnitude(nonUnitOrtho)).toBeCloseTo(3, 5);
+        expect(nonUnitOrtho.x).toBeCloseTo(3 * Math.SQRT1_2, 5);
+        expect(nonUnitOrtho.y).toBeCloseTo(3 * Math.SQRT1_2, 5);
+        expect(nonUnitOrtho.z).toBeCloseTo(0, 5);
+
+        const antiparallel = Vector3Utils.slerp({ x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 }, 0.5);
+        expect(Vector3Utils.magnitude(antiparallel)).toBeCloseTo(1, 5);
+        expect(Vector3Utils.dot(antiparallel, { x: 1, y: 0, z: 0 })).toBeCloseTo(0, 5);
+
+        const withZero = Vector3Utils.slerp({ x: 0, y: 0, z: 0 }, { x: 0, y: 4, z: 0 }, 0.5);
+        expect(withZero).toEqual({ x: 0, y: 2, z: 0 });
+    });
+
     it('calculates two vectors multiplied together', () => {
         const result: Vector3 = Vector3Utils.multiply(v1, v2);
         expect(result).toEqual({ x: 4, y: 10, z: 18 });
@@ -453,6 +493,24 @@ describe('Vector2 operations', () => {
         expect(result.y).toBeCloseTo(-0.7071, 3);
     });
 
+    it('calculates slerp for equal, nearly parallel, non-unit, and antiparallel vectors without NaN', () => {
+        const equal = Vector2Utils.slerp({ x: 1, y: 0 }, { x: 1, y: 0 }, 0.5);
+        expect(equal.x).toBeCloseTo(1);
+        expect(equal.y).toBeCloseTo(0);
+
+        const nearlyParallel = Vector2Utils.slerp({ x: 1, y: 0 }, Vector2Utils.normalize({ x: 1, y: 1e-9 }), 0.5);
+        expect(nearlyParallel.x).toBeCloseTo(1, 5);
+        expect(nearlyParallel.y).toBeCloseTo(5e-10, 5);
+
+        const nonUnit = Vector2Utils.slerp({ x: 0, y: 2 }, { x: 0, y: 6 }, 0.5);
+        expect(nonUnit.x).toBeCloseTo(0);
+        expect(nonUnit.y).toBeCloseTo(4);
+
+        const antiparallel = Vector2Utils.slerp({ x: 1, y: 0 }, { x: -1, y: 0 }, 0.5);
+        expect(Vector2Utils.magnitude(antiparallel)).toBeCloseTo(1, 5);
+        expect(Vector2Utils.dot(antiparallel, { x: 1, y: 0 })).toBeCloseTo(0, 5);
+    });
+
     it('calculates two vectors multiplied together', () => {
         const result: Vector2 = Vector2Utils.multiply(v1, v2);
         expect(result).toEqual({ x: 4, y: 10 });
@@ -648,6 +706,24 @@ describe('Vectorxz operations', () => {
         const result: VectorXZ = VectorXZUtils.slerp(vecA, vecB, 0.5);
         expect(result.x).toBeCloseTo(0.7071, 3);
         expect(result.z).toBeCloseTo(-0.7071, 3);
+    });
+
+    it('calculates slerp for equal, nearly parallel, non-unit, and antiparallel vectors without NaN', () => {
+        const equal = VectorXZUtils.slerp({ x: 1, z: 0 }, { x: 1, z: 0 }, 0.5);
+        expect(equal.x).toBeCloseTo(1);
+        expect(equal.z).toBeCloseTo(0);
+
+        const nearlyParallel = VectorXZUtils.slerp({ x: 1, z: 0 }, VectorXZUtils.normalize({ x: 1, z: 1e-9 }), 0.5);
+        expect(nearlyParallel.x).toBeCloseTo(1, 5);
+        expect(nearlyParallel.z).toBeCloseTo(5e-10, 5);
+
+        const nonUnit = VectorXZUtils.slerp({ x: 0, z: 2 }, { x: 0, z: 6 }, 0.5);
+        expect(nonUnit.x).toBeCloseTo(0);
+        expect(nonUnit.z).toBeCloseTo(4);
+
+        const antiparallel = VectorXZUtils.slerp({ x: 1, z: 0 }, { x: -1, z: 0 }, 0.5);
+        expect(VectorXZUtils.magnitude(antiparallel)).toBeCloseTo(1, 5);
+        expect(VectorXZUtils.dot(antiparallel, { x: 1, z: 0 })).toBeCloseTo(0, 5);
     });
 
     it('calculates two vectors multiplied together', () => {

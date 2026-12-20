@@ -4,6 +4,8 @@
 import type { Vector2, Vector3, VectorXZ } from '@minecraft/server';
 import { clampNumber } from '../general/clamp.js';
 
+const SLERP_EPSILON = 1e-6;
+
 /**
  * Utilities operating on Vector3 objects. All methods are static and do not modify the input objects.
  *
@@ -187,11 +189,44 @@ export class Vector3Utils {
      * Constructs a new vector using spherical linear interpolation on each component from two vectors.
      */
     static slerp(a: Vector3, b: Vector3, t: number): Vector3 {
-        const theta = Math.acos(Vector3Utils.dot(a, b));
+        const magA = Vector3Utils.magnitude(a);
+        const magB = Vector3Utils.magnitude(b);
+        if (magA === 0 || magB === 0) {
+            return Vector3Utils.lerp(a, b, t);
+        }
+
+        const unitA = Vector3Utils.scale(a, 1 / magA);
+        const unitB = Vector3Utils.scale(b, 1 / magB);
+        const dot = clampNumber(Vector3Utils.dot(unitA, unitB), -1, 1);
+        const theta = Math.acos(dot);
         const sinTheta = Math.sin(theta);
+        const mag = magA + (magB - magA) * t;
+
+        if (sinTheta < SLERP_EPSILON) {
+            if (dot >= 0) {
+                const lerped = Vector3Utils.lerp(unitA, unitB, t);
+                const lerpedMag = Vector3Utils.magnitude(lerped);
+                if (lerpedMag === 0) {
+                    return Vector3Utils.lerp(a, b, t);
+                }
+                return Vector3Utils.scale(lerped, mag / lerpedMag);
+            }
+
+            const axis: Vector3 = Math.abs(unitA.x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
+            const ortho = Vector3Utils.normalize(Vector3Utils.cross(unitA, axis));
+            const angle = t * theta;
+            return Vector3Utils.scale(
+                Vector3Utils.add(
+                    Vector3Utils.scale(unitA, Math.cos(angle)),
+                    Vector3Utils.scale(ortho, Math.sin(angle))
+                ),
+                mag
+            );
+        }
+
         const ta = Math.sin((1.0 - t) * theta) / sinTheta;
         const tb = Math.sin(t * theta) / sinTheta;
-        return Vector3Utils.add(Vector3Utils.scale(a, ta), Vector3Utils.scale(b, tb));
+        return Vector3Utils.scale(Vector3Utils.add(Vector3Utils.scale(unitA, ta), Vector3Utils.scale(unitB, tb)), mag);
     }
 
     /**
@@ -387,11 +422,43 @@ export class Vector2Utils {
      * Constructs a new vector using spherical linear interpolation on each component from two vectors.
      */
     static slerp(a: Vector2, b: Vector2, t: number): Vector2 {
-        const theta = Math.acos(Vector2Utils.dot(a, b));
+        const magA = Vector2Utils.magnitude(a);
+        const magB = Vector2Utils.magnitude(b);
+        if (magA === 0 || magB === 0) {
+            return Vector2Utils.lerp(a, b, t);
+        }
+
+        const unitA = Vector2Utils.scale(a, 1 / magA);
+        const unitB = Vector2Utils.scale(b, 1 / magB);
+        const dot = clampNumber(Vector2Utils.dot(unitA, unitB), -1, 1);
+        const theta = Math.acos(dot);
         const sinTheta = Math.sin(theta);
+        const mag = magA + (magB - magA) * t;
+
+        if (sinTheta < SLERP_EPSILON) {
+            if (dot >= 0) {
+                const lerped = Vector2Utils.lerp(unitA, unitB, t);
+                const lerpedMag = Vector2Utils.magnitude(lerped);
+                if (lerpedMag === 0) {
+                    return Vector2Utils.lerp(a, b, t);
+                }
+                return Vector2Utils.scale(lerped, mag / lerpedMag);
+            }
+
+            const ortho: Vector2 = { x: -unitA.y, y: unitA.x };
+            const angle = t * theta;
+            return Vector2Utils.scale(
+                Vector2Utils.add(
+                    Vector2Utils.scale(unitA, Math.cos(angle)),
+                    Vector2Utils.scale(ortho, Math.sin(angle))
+                ),
+                mag
+            );
+        }
+
         const ta = Math.sin((1.0 - t) * theta) / sinTheta;
         const tb = Math.sin(t * theta) / sinTheta;
-        return Vector2Utils.add(Vector2Utils.scale(a, ta), Vector2Utils.scale(b, tb));
+        return Vector2Utils.scale(Vector2Utils.add(Vector2Utils.scale(unitA, ta), Vector2Utils.scale(unitB, tb)), mag);
     }
 
     /**
@@ -551,11 +618,46 @@ export class VectorXZUtils {
      * Constructs a new vector using spherical linear interpolation on each component from two vectors.
      */
     static slerp(a: VectorXZ, b: VectorXZ, t: number): VectorXZ {
-        const theta = Math.acos(VectorXZUtils.dot(a, b));
+        const magA = VectorXZUtils.magnitude(a);
+        const magB = VectorXZUtils.magnitude(b);
+        if (magA === 0 || magB === 0) {
+            return VectorXZUtils.lerp(a, b, t);
+        }
+
+        const unitA = VectorXZUtils.scale(a, 1 / magA);
+        const unitB = VectorXZUtils.scale(b, 1 / magB);
+        const dot = clampNumber(VectorXZUtils.dot(unitA, unitB), -1, 1);
+        const theta = Math.acos(dot);
         const sinTheta = Math.sin(theta);
+        const mag = magA + (magB - magA) * t;
+
+        if (sinTheta < SLERP_EPSILON) {
+            if (dot >= 0) {
+                const lerped = VectorXZUtils.lerp(unitA, unitB, t);
+                const lerpedMag = VectorXZUtils.magnitude(lerped);
+                if (lerpedMag === 0) {
+                    return VectorXZUtils.lerp(a, b, t);
+                }
+                return VectorXZUtils.scale(lerped, mag / lerpedMag);
+            }
+
+            const ortho: VectorXZ = { x: -unitA.z, z: unitA.x };
+            const angle = t * theta;
+            return VectorXZUtils.scale(
+                VectorXZUtils.add(
+                    VectorXZUtils.scale(unitA, Math.cos(angle)),
+                    VectorXZUtils.scale(ortho, Math.sin(angle))
+                ),
+                mag
+            );
+        }
+
         const ta = Math.sin((1.0 - t) * theta) / sinTheta;
         const tb = Math.sin(t * theta) / sinTheta;
-        return VectorXZUtils.add(VectorXZUtils.scale(a, ta), VectorXZUtils.scale(b, tb));
+        return VectorXZUtils.scale(
+            VectorXZUtils.add(VectorXZUtils.scale(unitA, ta), VectorXZUtils.scale(unitB, tb)),
+            mag
+        );
     }
 
     /**
